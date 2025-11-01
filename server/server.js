@@ -20,6 +20,14 @@ const io = new Server(server, {
 app.use(cors());
 app.use(express.json());
 
+// AI Summary routes
+const summaryRoutes = require('./ai-summary/summaryRoutes');
+app.use('/api', summaryRoutes);
+
+// Task routes
+const taskRoutes = require('./routes/taskRoutes');
+app.use('/api', taskRoutes);
+
 // MongoDB connection
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/collabhub';
 
