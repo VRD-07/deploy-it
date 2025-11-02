@@ -13,7 +13,6 @@ const TaskList = ({ roomId }) => {
     status: 'pending'
   });
 
-  // Fetch tasks on mount and when roomId changes
   useEffect(() => {
     if (roomId) {
       fetchTasks();
@@ -96,30 +95,30 @@ const TaskList = ({ roomId }) => {
   const getStatusColor = (status) => {
     switch (status) {
       case 'completed':
-        return 'bg-green-100 text-green-800 border-green-300';
+        return 'bg-green-600/20 text-green-400 border-green-600/30';
       case 'in-progress':
-        return 'bg-blue-100 text-blue-800 border-blue-300';
+        return 'bg-blue-600/20 text-blue-400 border-blue-600/30';
       default:
-        return 'bg-yellow-100 text-yellow-800 border-yellow-300';
+        return 'bg-yellow-600/20 text-yellow-400 border-yellow-600/30';
     }
   };
 
   if (loading) {
     return (
-      <div className="p-4 text-center text-gray-500">
-        Loading tasks...
+      <div className="flex items-center justify-center h-full text-gray-400">
+        <div className="animate-spin text-4xl">⏳</div>
       </div>
     );
   }
 
   return (
-    <div className="h-full flex flex-col bg-gray-50">
+    <div className="h-full flex flex-col bg-[#36393f]">
       {/* Header */}
-      <div className="bg-white border-b border-gray-200 p-4 flex justify-between items-center">
-        <h2 className="text-xl font-bold text-gray-800">Tasks</h2>
+      <div className="h-14 bg-[#36393f] border-b border-black/20 px-6 flex justify-between items-center shadow-sm">
+        <h2 className="text-xl font-bold text-white">Task Board</h2>
         <button
           onClick={() => setShowAddForm(!showAddForm)}
-          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
+          className="px-4 py-2 bg-[#5865F2] text-white rounded-lg hover:bg-[#4752C4] transition-all transform hover:scale-105 font-medium"
         >
           {showAddForm ? 'Cancel' : '+ Add Task'}
         </button>
@@ -127,21 +126,21 @@ const TaskList = ({ roomId }) => {
 
       {/* Error message */}
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-2 m-4 rounded-lg text-sm">
+        <div className="mx-6 mt-4 bg-red-600/20 border border-red-600/50 text-red-300 px-4 py-2 rounded-lg text-sm animate-slideDown">
           {error}
         </div>
       )}
 
       {/* Add Task Form */}
       {showAddForm && (
-        <div className="bg-white border-b border-gray-200 p-4">
+        <div className="bg-[#2f3136] border-b border-black/20 p-6 animate-slideDown">
           <form onSubmit={handleAddTask} className="space-y-3">
             <input
               type="text"
               placeholder="Task title *"
               value={newTask.title}
               onChange={(e) => setNewTask({ ...newTask, title: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-4 py-3 bg-[#1E2124] border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-[#5865F2] transition-colors"
               required
             />
             <textarea
@@ -149,7 +148,7 @@ const TaskList = ({ roomId }) => {
               value={newTask.description}
               onChange={(e) => setNewTask({ ...newTask, description: e.target.value })}
               rows="2"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-4 py-3 bg-[#1E2124] border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-[#5865F2] transition-colors resize-none"
             />
             <div className="flex gap-2">
               <input
@@ -157,12 +156,12 @@ const TaskList = ({ roomId }) => {
                 placeholder="Assign to (optional)"
                 value={newTask.assignto}
                 onChange={(e) => setNewTask({ ...newTask, assignto: e.target.value })}
-                className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="flex-1 px-4 py-3 bg-[#1E2124] border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-[#5865F2] transition-colors"
               />
               <select
                 value={newTask.status}
                 onChange={(e) => setNewTask({ ...newTask, status: e.target.value })}
-                className="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="px-4 py-3 bg-[#1E2124] border border-gray-700 rounded-lg text-white focus:outline-none focus:border-[#5865F2] transition-colors"
               >
                 <option value="pending">Pending</option>
                 <option value="in-progress">In Progress</option>
@@ -171,7 +170,7 @@ const TaskList = ({ roomId }) => {
             </div>
             <button
               type="submit"
-              className="w-full px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium"
+              className="w-full px-4 py-3 bg-[#5865F2] text-white rounded-lg hover:bg-[#4752C4] transition-all transform hover:scale-105 font-medium"
             >
               Add Task
             </button>
@@ -180,49 +179,50 @@ const TaskList = ({ roomId }) => {
       )}
 
       {/* Tasks List */}
-      <div className="flex-1 overflow-y-auto p-4">
+      <div className="flex-1 overflow-y-auto p-6 hide-scrollbar">
         {tasks.length === 0 ? (
-          <div className="text-center text-gray-500 mt-8">
-            <p className="text-lg mb-2">No tasks yet</p>
+          <div className="text-center text-gray-400 mt-20 animate-fadeIn">
+            <div className="text-6xl mb-4">📋</div>
+            <p className="text-xl mb-2">No tasks yet</p>
             <p className="text-sm">Click "Add Task" to create your first task</p>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="grid gap-4 max-w-4xl mx-auto">
             {tasks.map((task, index) => (
               <div
                 key={index}
-                className="bg-white rounded-lg border border-gray-200 p-4 shadow-sm hover:shadow-md transition-shadow"
+                className="bg-[#2f3136] rounded-lg border border-gray-700/50 p-4 hover:border-[#5865F2]/50 transition-all transform hover:scale-[1.02] animate-slideUp"
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-2">
-                      <input
-                        type="checkbox"
-                        checked={task.status === 'completed'}
-                        onChange={() => toggleTaskStatus(index)}
-                        className="w-5 h-5 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
-                      />
-                      <h3 className={`font-semibold ${task.status === 'completed' ? 'line-through text-gray-500' : 'text-gray-800'}`}>
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex items-start gap-3 flex-1">
+                    <input
+                      type="checkbox"
+                      checked={task.status === 'completed'}
+                      onChange={() => toggleTaskStatus(index)}
+                      className="mt-1 w-5 h-5 text-[#5865F2] bg-[#1E2124] border-gray-600 rounded focus:ring-[#5865F2] focus:ring-2 cursor-pointer"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <h3 className={`font-semibold mb-2 ${task.status === 'completed' ? 'line-through text-gray-500' : 'text-white'}`}>
                         {task.title}
                       </h3>
-                    </div>
-                    {task.description && (
-                      <p className="text-sm text-gray-600 mb-2 ml-7">{task.description}</p>
-                    )}
-                    <div className="flex items-center gap-3 ml-7 flex-wrap">
-                      <span className={`px-2 py-1 rounded text-xs font-medium border ${getStatusColor(task.status)}`}>
-                        {task.status}
-                      </span>
-                      {task.assignto && (
-                        <span className="text-xs text-gray-600">
-                          👤 {task.assignto}
-                        </span>
+                      {task.description && (
+                        <p className="text-sm text-gray-400 mb-3">{task.description}</p>
                       )}
+                      <div className="flex items-center gap-3 flex-wrap">
+                        <span className={`px-3 py-1 rounded-full text-xs font-medium border ${getStatusColor(task.status)}`}>
+                          {task.status}
+                        </span>
+                        {task.assignto && (
+                          <span className="text-xs text-gray-400 flex items-center gap-1">
+                            👤 {task.assignto}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
                   <button
                     onClick={() => handleDeleteTask(index)}
-                    className="text-red-600 hover:text-red-800 px-2 py-1 text-sm font-medium"
+                    className="text-red-400 hover:text-red-300 px-3 py-1 text-sm font-medium transition-colors"
                   >
                     Delete
                   </button>
@@ -237,4 +237,3 @@ const TaskList = ({ roomId }) => {
 };
 
 export default TaskList;
-
