@@ -1,10 +1,12 @@
 import { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import socket from '../api.js';
 import TaskList from './TaskList.jsx';
 import SummaryPanel from './SummaryPanel.jsx';
 
 const ChatBox = ({ roomId, username, roomCode }) => {
-  const [activeTab, setActiveTab] = useState('chat'); // 'chat', 'tasks', 'summary'
+  const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState('chat');
   const [messages, setMessages] = useState([]);
   const [messageInput, setMessageInput] = useState('');
   const [typingUsers, setTypingUsers] = useState([]);
@@ -14,7 +16,6 @@ const ChatBox = ({ roomId, username, roomCode }) => {
   const typingTimeoutRef = useRef(null);
   const hasJoinedRef = useRef(false);
 
-  // Scroll to bottom when new messages arrive
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
@@ -25,53 +26,43 @@ const ChatBox = ({ roomId, username, roomCode }) => {
     }
   }, [messages, activeTab]);
 
-  // Join room on mount (only once)
+  // Join room on mount
   useEffect(() => {
     if (roomId && username && !hasJoinedRef.current) {
       hasJoinedRef.current = true;
       socket.emit('join_room', { roomId, username });
     }
     
-    // Reset when roomId or username changes
     return () => {
       hasJoinedRef.current = false;
     };
   }, [roomId, username]);
 
-  // Set up socket listeners
+  // Socket listeners
   useEffect(() => {
-    // Listen for messages
     const handleReceiveMessage = (messageData) => {
       setMessages((prev) => [...prev, messageData]);
     };
 
-    // Listen for typing indicators
     const handleTypingUsers = ({ users, isTyping: typingStatus }) => {
       setTypingUsers(users);
       setIsTyping(typingStatus);
     };
 
-    // Listen for user joined notifications
     const handleUserJoined = (data) => {
       setMessages((prev) => {
-        // Prevent duplicate system messages
         const lastMessage = prev[prev.length - 1];
         if (lastMessage?.isSystemMessage && lastMessage?.username === data.username && lastMessage?.message === data.message) {
-          return prev; // Skip duplicate
+          return prev;
         }
-        return [...prev, {
-          ...data,
-          isSystemMessage: true
-        }];
+        return [...prev, { ...data, isSystemMessage: true }];
       });
     };
 
-    // Listen for room updates (member count)
     const handleRoomUpdate = ({ memberCount: count }) => {
       setMemberCount(count);
     };
 
-    // Listen for loading previous messages (from MongoDB)
     const handleLoadMessages = (previousMessages) => {
       setMessages(previousMessages);
     };
@@ -82,7 +73,6 @@ const ChatBox = ({ roomId, username, roomCode }) => {
     socket.on('room_update', handleRoomUpdate);
     socket.on('load_messages', handleLoadMessages);
 
-    // Cleanup on unmount
     return () => {
       socket.off('receive_message', handleReceiveMessage);
       socket.off('typing_users', handleTypingUsers);
@@ -90,9 +80,8 @@ const ChatBox = ({ roomId, username, roomCode }) => {
       socket.off('room_update', handleRoomUpdate);
       socket.off('load_messages', handleLoadMessages);
     };
-  }, [roomId, username]);
+  }, []);
 
-  // Handle sending messages
   const handleSendMessage = (e) => {
     e.preventDefault();
     if (messageInput.trim() && roomId && username) {
@@ -106,25 +95,21 @@ const ChatBox = ({ roomId, username, roomCode }) => {
     }
   };
 
-  // Handle typing start
   const handleTypingStart = () => {
     if (!isTyping && roomId && username) {
       socket.emit('typing_start', { roomId, username });
       setIsTyping(true);
     }
 
-    // Clear existing timeout
     if (typingTimeoutRef.current) {
       clearTimeout(typingTimeoutRef.current);
     }
 
-    // Stop typing indicator after 2 seconds of inactivity
     typingTimeoutRef.current = setTimeout(() => {
       handleTypingStop();
     }, 2000);
   };
 
-  // Handle typing stop
   const handleTypingStop = () => {
     if (isTyping && roomId && username) {
       socket.emit('typing_stop', { roomId, username });
@@ -136,7 +121,6 @@ const ChatBox = ({ roomId, username, roomCode }) => {
     }
   };
 
-  // Format timestamp
   const formatTime = (timestamp) => {
     const date = new Date(timestamp);
     return date.toLocaleTimeString('en-US', {
@@ -146,153 +130,217 @@ const ChatBox = ({ roomId, username, roomCode }) => {
   };
 
   return (
-    <div className="flex flex-col h-screen max-h-[700px] w-full max-w-4xl mx-auto bg-white rounded-lg shadow-lg border border-gray-200">
-      {/* Header */}
-      <div className="bg-blue-600 text-white p-4 rounded-t-lg">
-        <h2 className="text-xl font-bold">
-          {roomCode ? `Room Code: ${roomCode}` : `Room: ${roomId}`}
-        </h2>
-        <p className="text-sm text-blue-100">
-          {memberCount} {memberCount === 1 ? 'member' : 'members'} • You: {username}
-        </p>
+    <div className="h-screen w-screen flex bg-[#36393f] overflow-hidden">
+      {/* Sidebar - Channel/Server List */}
+      <div className="w-60 bg-[#2f3136] flex flex-col animate-slideRight">
+        {/* Server Header */}
+        <div className="h-12 bg-[#202225] border-b border-black/20 flex items-center px-4 cursor-pointer hover:bg-[#27292d] transition-colors">
+          <div className="flex items-center gap-2 flex-1">
+            <div className="w-8 h-8 bg-[#5865F2] rounded-full flex items-center justify-center hover:rounded-2xl transition-all">
+              <span className="text-white font-bold">C</span>
+            </div>
+            <span className="font-bold text-white">CollabHub</span>
+          </div>
+        </div>
+
+        {/* Room Info */}
+        <div className="flex-1 overflow-y-auto p-3 space-y-2">
+          <div className="px-2 py-1 text-xs font-semibold text-gray-400 uppercase tracking-wider">
+            Room: {roomCode}
+          </div>
+          
+          {/* Navigation Channels */}
+          <div className="space-y-1">
+            <button
+              onClick={() => setActiveTab('chat')}
+              className={`w-full flex items-center gap-3 px-2 py-2 rounded hover:bg-[#40444b] transition-colors group ${
+                activeTab === 'chat' ? 'bg-[#393c43] text-white' : 'text-gray-300'
+              }`}
+            >
+              <span className="text-xl">💬</span>
+              <span className="font-medium">Chat</span>
+              {activeTab === 'chat' && (
+                <div className="ml-auto w-1 h-6 bg-white rounded-full"></div>
+              )}
+            </button>
+
+            <button
+              onClick={() => setActiveTab('tasks')}
+              className={`w-full flex items-center gap-3 px-2 py-2 rounded hover:bg-[#40444b] transition-colors group ${
+                activeTab === 'tasks' ? 'bg-[#393c43] text-white' : 'text-gray-300'
+              }`}
+            >
+              <span className="text-xl">📋</span>
+              <span className="font-medium">Tasks</span>
+              {activeTab === 'tasks' && (
+                <div className="ml-auto w-1 h-6 bg-white rounded-full"></div>
+              )}
+            </button>
+
+            <button
+              onClick={() => setActiveTab('summary')}
+              className={`w-full flex items-center gap-3 px-2 py-2 rounded hover:bg-[#40444b] transition-colors group ${
+                activeTab === 'summary' ? 'bg-[#393c43] text-white' : 'text-gray-300'
+              }`}
+            >
+              <span className="text-xl">🤖</span>
+              <span className="font-medium">AI Summary</span>
+              {activeTab === 'summary' && (
+                <div className="ml-auto w-1 h-6 bg-white rounded-full"></div>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* User Panel */}
+        <div className="h-14 bg-[#292b2f] border-t border-black/20 px-3 flex items-center justify-between">
+          <div className="flex items-center gap-2 flex-1 min-w-0">
+            <div className="w-8 h-8 bg-[#5865F2] rounded-full flex items-center justify-center flex-shrink-0">
+              <span className="text-white text-sm font-bold">{username[0]?.toUpperCase()}</span>
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="text-sm font-medium text-white truncate">{username}</div>
+              <div className="text-xs text-gray-400">Online</div>
+            </div>
+          </div>
+          <button
+            onClick={() => navigate('/')}
+            className="text-gray-400 hover:text-white transition-colors p-2 hover:bg-[#40444b] rounded"
+            title="Leave Room"
+          >
+            🚪
+          </button>
+        </div>
       </div>
 
-      {/* Taskbar/Navigation Tabs */}
-      <div className="bg-gray-100 border-b border-gray-200 flex">
-        <button
-          onClick={() => setActiveTab('chat')}
-          className={`flex-1 px-4 py-3 text-sm font-medium transition-colors ${
-            activeTab === 'chat'
-              ? 'bg-white text-blue-600 border-b-2 border-blue-600'
-              : 'text-gray-600 hover:text-gray-800 hover:bg-gray-50'
-          }`}
-        >
-          💬 Chat
-        </button>
-        <button
-          onClick={() => setActiveTab('tasks')}
-          className={`flex-1 px-4 py-3 text-sm font-medium transition-colors ${
-            activeTab === 'tasks'
-              ? 'bg-white text-blue-600 border-b-2 border-blue-600'
-              : 'text-gray-600 hover:text-gray-800 hover:bg-gray-50'
-          }`}
-        >
-          📋 Tasks
-        </button>
-        <button
-          onClick={() => setActiveTab('summary')}
-          className={`flex-1 px-4 py-3 text-sm font-medium transition-colors ${
-            activeTab === 'summary'
-              ? 'bg-white text-blue-600 border-b-2 border-blue-600'
-              : 'text-gray-600 hover:text-gray-800 hover:bg-gray-50'
-          }`}
-        >
-          🤖 AI Summary
-        </button>
-      </div>
+      {/* Main Content Area */}
+      <div className="flex-1 flex flex-col bg-[#36393f]">
+        {/* Top Bar */}
+        <div className="h-12 bg-[#36393f] border-b border-black/20 flex items-center px-4 shadow-sm">
+          <div className="flex items-center gap-2">
+            <span className="text-2xl">#</span>
+            <span className="font-semibold text-white">
+              {activeTab === 'chat' ? 'general' : activeTab === 'tasks' ? 'tasks' : 'ai-summary'}
+            </span>
+          </div>
+          <div className="ml-auto text-xs text-gray-400">
+            {memberCount} {memberCount === 1 ? 'member' : 'members'} online
+          </div>
+        </div>
 
-      {/* Content Area */}
-      <div className="flex-1 overflow-hidden">
-        {/* Chat Tab */}
-        {activeTab === 'chat' && (
-          <div className="flex flex-col h-full">
-            {/* Messages container */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-gray-50">
-              {messages.length === 0 ? (
-                <div className="text-center text-gray-500 mt-8">
-                  No messages yet. Start the conversation!
-                </div>
-              ) : (
-                messages.map((msg, index) => (
-                  <div
-                    key={index}
-                    className={`flex flex-col ${
-                      msg.username === username ? 'items-end' : 'items-start'
-                    }`}
-                  >
+        {/* Content */}
+        <div className="flex-1 overflow-hidden">
+          {activeTab === 'chat' && (
+            <div className="flex flex-col h-full">
+              {/* Messages container */}
+              <div className="flex-1 overflow-y-auto p-4 space-y-4 hide-scrollbar">
+                {messages.length === 0 ? (
+                  <div className="text-center text-gray-400 mt-12 animate-fadeIn">
+                    <div className="text-6xl mb-4">💬</div>
+                    <p className="text-xl mb-2">No messages yet</p>
+                    <p className="text-sm">Be the first to start the conversation!</p>
+                  </div>
+                ) : (
+                  messages.map((msg, index) => (
                     <div
-                      className={`max-w-[75%] rounded-lg px-4 py-2 ${
-                        msg.isSystemMessage
-                          ? 'bg-yellow-100 text-yellow-800 text-sm italic mx-auto'
-                          : msg.username === username
-                          ? 'bg-blue-600 text-white'
-                          : 'bg-gray-200 text-gray-800'
+                      key={index}
+                      className={`group flex items-start gap-4 px-4 py-1 hover:bg-[#40444b] rounded transition-colors animate-slideUp ${
+                        msg.isSystemMessage ? 'justify-center' : ''
                       }`}
                     >
-                      {!msg.isSystemMessage && (
-                        <div className={`text-xs font-semibold mb-1 ${
-                          msg.username === username ? 'text-blue-100' : 'text-gray-600'
-                        }`}>
-                          {msg.username}
+                      {!msg.isSystemMessage && msg.username !== username && (
+                        <div className="w-10 h-10 bg-[#5865F2] rounded-full flex items-center justify-center flex-shrink-0">
+                          <span className="text-white font-bold">{msg.username[0]?.toUpperCase()}</span>
                         </div>
                       )}
-                      <div>{msg.message}</div>
-                      <div className={`text-xs mt-1 ${
-                        msg.isSystemMessage
-                          ? 'text-yellow-700'
-                          : msg.username === username
-                          ? 'text-blue-100'
-                          : 'text-gray-500'
-                      }`}>
-                        {formatTime(msg.timestamp)}
+                      <div className="flex-1 min-w-0">
+                        {!msg.isSystemMessage && msg.username !== username && (
+                          <div className="flex items-baseline gap-2 mb-1">
+                            <span className="font-semibold text-white">{msg.username}</span>
+                            <span className="text-xs text-gray-400">{formatTime(msg.timestamp)}</span>
+                          </div>
+                        )}
+                        <div
+                          className={`${
+                            msg.isSystemMessage
+                              ? 'text-center text-sm text-gray-400 italic'
+                              : msg.username === username
+                              ? 'bg-[#5865F2] text-white rounded-lg px-3 py-2 ml-auto max-w-[70%]'
+                              : 'text-gray-200'
+                          }`}
+                        >
+                          {msg.message}
+                        </div>
+                        {!msg.isSystemMessage && msg.username === username && (
+                          <span className="text-xs text-gray-400 ml-2">{formatTime(msg.timestamp)}</span>
+                        )}
                       </div>
+                      {!msg.isSystemMessage && msg.username === username && (
+                        <div className="w-10 h-10 bg-[#5865F2] rounded-full flex items-center justify-center flex-shrink-0">
+                          <span className="text-white font-bold">{msg.username[0]?.toUpperCase()}</span>
+                        </div>
+                      )}
                     </div>
+                  ))
+                )}
+
+                {/* Typing indicator */}
+                {isTyping && typingUsers.length > 0 && (
+                  <div className="text-sm text-gray-400 italic px-8 animate-fadeIn">
+                    {typingUsers.length === 1
+                      ? `${typingUsers[0]} is typing...`
+                      : `${typingUsers.join(', ')} are typing...`}
                   </div>
-                ))
-              )}
+                )}
 
-              {/* Typing indicator */}
-              {isTyping && typingUsers.length > 0 && (
-                <div className="text-sm text-gray-500 italic">
-                  {typingUsers.length === 1
-                    ? `${typingUsers[0]} is typing...`
-                    : `${typingUsers.join(', ')} are typing...`}
-                </div>
-              )}
-
-              <div ref={messagesEndRef} />
-            </div>
-
-            {/* Input area */}
-            <form onSubmit={handleSendMessage} className="p-4 bg-white border-t border-gray-200">
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={messageInput}
-                  onChange={(e) => {
-                    setMessageInput(e.target.value);
-                    handleTypingStart();
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
-                      e.preventDefault();
-                      handleSendMessage(e);
-                    }
-                  }}
-                  placeholder="Type a message..."
-                  className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-                <button
-                  type="submit"
-                  disabled={!messageInput.trim()}
-                  className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
-                >
-                  Send
-                </button>
+                <div ref={messagesEndRef} />
               </div>
-            </form>
-          </div>
-        )}
 
-        {/* Tasks Tab */}
-        {activeTab === 'tasks' && (
-          <TaskList roomId={roomId} />
-        )}
+              {/* Input area - Discord style */}
+              <div className="p-4 bg-[#40444b]">
+                <form onSubmit={handleSendMessage} className="flex items-center gap-4">
+                  <div className="flex-1 bg-[#383a40] rounded-lg border border-transparent hover:border-[#40444b] focus-within:border-[#5865F2] transition-colors">
+                    <input
+                      type="text"
+                      value={messageInput}
+                      onChange={(e) => {
+                        setMessageInput(e.target.value);
+                        handleTypingStart();
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.shiftKey) {
+                          e.preventDefault();
+                          handleSendMessage(e);
+                        }
+                      }}
+                      placeholder={`Message #${activeTab === 'chat' ? 'general' : activeTab}`}
+                      className="w-full bg-transparent px-4 py-2 text-white placeholder-gray-500 focus:outline-none"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={!messageInput.trim()}
+                    className="px-6 py-2 bg-[#5865F2] text-white rounded-lg hover:bg-[#4752C4] disabled:opacity-50 disabled:cursor-not-allowed transition-all transform hover:scale-105"
+                  >
+                    Send
+                  </button>
+                </form>
+              </div>
+            </div>
+          )}
 
-        {/* Summary Tab */}
-        {activeTab === 'summary' && (
-          <SummaryPanel roomId={roomId} />
-        )}
+          {activeTab === 'tasks' && (
+            <div className="h-full">
+              <TaskList roomId={roomId} />
+            </div>
+          )}
+
+          {activeTab === 'summary' && (
+            <div className="h-full">
+              <SummaryPanel roomId={roomId} />
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

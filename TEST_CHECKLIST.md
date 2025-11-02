@@ -157,3 +157,4 @@ fetch('http://localhost:3001/api/rooms/ROOM_ID/summary', {
 
 **Status**: Application started and ready for testing! 🚀
 
+
