@@ -1,10 +1,11 @@
 import { io } from 'socket.io-client';
 import axios from 'axios';
 
-const API_BASE_URL = 'http://localhost:3001/api';
+// Use Vite environment variables when available (VITE_API_BASE_URL, VITE_SOCKET_URL)
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001/api';
 
 // Initialize socket connection
-const socket = io('http://localhost:3001', {
+const socket = io(import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001', {
   transports: ['websocket', 'polling'],
   reconnection: true,
   reconnectionDelay: 1000,
